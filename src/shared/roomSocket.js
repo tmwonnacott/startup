@@ -12,7 +12,7 @@ export function getRoomSocket() {
   return roomSocket;
 }
 
-export function requestRoom(eventName, payload) {
+export function requestSocketEvent(eventName, payload) {
   const socket = getRoomSocket();
   return new Promise((resolve, reject) => {
     socket.timeout(5000).emit(eventName, payload, (error, result) => {

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PageFrame } from '../shared/pageFrame';
 import { getRoomSocket } from '../shared/roomSocket';
 
@@ -7,11 +7,13 @@ export function WaitingRoom() {
   const { state } = useLocation();
   const roomCode = state?.roomCode;
   const [playerJoined, setPlayerJoined] = React.useState(false);
+  const navigate = useNavigate();
 
   React.useEffect(() => {
     const socket = getRoomSocket();
-    function handlePlayerJoined() {
+    function handlePlayerJoined(gameState) {
       setPlayerJoined(true);
+      navigate('/start', { state: { roomCode, gameState } });
     }
 
     socket.on('room:player-joined', handlePlayerJoined);
@@ -21,7 +23,7 @@ export function WaitingRoom() {
         socket.emit('room:close', roomCode);
       }
     };
-  }, [roomCode]);
+  }, [navigate, roomCode]);
 
   return (
     <PageFrame

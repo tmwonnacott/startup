@@ -22,7 +22,9 @@ export function Loser() {
     >
       <main>
         <h2>LOSER</h2>
-        {state?.losingPlayer ? (
+        {state?.losingPlayerName ? (
+          <p>{state.losingPlayerName} loses for completing the real word {state.word}.</p>
+        ) : state?.losingPlayer ? (
           <p>{getPlayerLabel(state.losingPlayer, accountName)} loses for completing the real word {state.word}.</p>
         ) : (
           <p>You were bluffing or submitted a word that is not a real word.</p>

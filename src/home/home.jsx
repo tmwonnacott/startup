@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PageFrame } from '../shared/pageFrame';
 import { AccountContext } from '../shared/accountContext';
-import { requestRoom } from '../shared/roomSocket';
+import { requestSocketEvent } from '../shared/roomSocket';
 
 export function Home() {
   const [gameCode, setGameCode] = useState('');
@@ -13,10 +13,17 @@ export function Home() {
   const navigate = useNavigate();
 
   async function handleStartGame() {
+    if (accountLoading) {
+      return;
+    }
     setCreatingRoom(true);
     setCreateError('');
     try {
-      const result = await requestRoom('room:create', null);
+      const isGuest = accountName === 'Guest' || accountName === 'Account unavailable';
+      const result = await requestSocketEvent('room:create', {
+        name: isGuest ? '' : accountName,
+        isGuest,
+      });
       if (!result?.success || typeof result.roomCode !== 'string') {
         throw new Error('The server did not create a room.');
       }
@@ -31,14 +38,24 @@ export function Home() {
 
   async function handleJoinGame(event) {
     event.preventDefault();
+    if (accountLoading) {
+      return;
+    }
     setJoinError('');
     try {
-      const result = await requestRoom('room:join', gameCode);
+      const isGuest = accountName === 'Guest' || accountName === 'Account unavailable';
+      const result = await requestSocketEvent('room:join', {
+        code: gameCode,
+        name: isGuest ? '' : accountName,
+        isGuest,
+      });
       if (!result?.success) {
         setJoinError('room does not exist');
         return;
       }
-      navigate('/start');
+      navigate('/start', {
+        state: { roomCode: gameCode, gameState: result.gameState },
+      });
     } catch (error) {
       console.error('Unable to join a game room:', error);
       setJoinError('Unable to connect. Please try again.');
@@ -69,15 +86,17 @@ export function Home() {
             type="button"
             className="btn btn-primary"
             onClick={handleStartGame}
-            disabled={creatingRoom}
+            disabled={creatingRoom || accountLoading}
           >
-            {creatingRoom ? 'Creating Room...' : 'Start Game'}
+            {accountLoading ? 'Loading Account...' : creatingRoom ? 'Creating Room...' : 'Start Game'}
           </button>
           {createError && <p className="room-error" role="alert">{createError}</p>}
         </div>
         <form className="join-game" onSubmit={handleJoinGame}>
           <div className="join-game-action">
-            <button type="submit" className="btn btn-primary">Join Game</button>
+            <button type="submit" className="btn btn-primary" disabled={accountLoading}>
+              Join Game
+            </button>
             {joinError && <p className="room-error" role="alert">{joinError}</p>}
           </div>
           <input
