@@ -44,7 +44,7 @@ export function LoginPanel() {
     <section className="login-panel" aria-labelledby="login-heading">
       <h2 id="login-heading">Account</h2>
       <form onSubmit={(event) => event.preventDefault()}>
-        <label htmlFor="account-email">Email:</label>
+        <label htmlFor="account-email">Username:</label>
         <input
           id="account-email"
           type="email"
