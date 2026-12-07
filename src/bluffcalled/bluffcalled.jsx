@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AccountContext } from '../shared/accountContext';
 import { getPlayerLabel } from '../shared/playerLabel';
+import { findShortestValidWordPrefix } from './findShortestValidWordPrefix';
 import './bluffcalled.css';
 
 export function BluffCalled() {
@@ -30,20 +31,18 @@ export function BluffCalled() {
         return;
       }
 
-      const response = await fetch(
-        `https://api.dictionaryapi.dev/api/v2/entries/en/${encodeURIComponent(submittedWord)}`,
-      );
-      if (response.status === 404) {
+      const foundWord = await findShortestValidWordPrefix(submittedWord, currentLetters.length);
+      if (!foundWord) {
         navigate('/loser', { state: { word: displayWord } });
         return;
       }
-      if (!response.ok) {
-        throw new Error(`Dictionary lookup failed with status ${response.status}`);
-      }
-
-      const entries = await response.json();
-      navigate(Array.isArray(entries) && entries.length > 0 ? '/winner' : '/loser', {
-        state: { word: displayWord },
+      const shortenedWord = foundWord.toUpperCase();
+      navigate('/winner', {
+        state: {
+          word: shortenedWord,
+          submittedWord: displayWord,
+          shortened: shortenedWord !== displayWord,
+        },
       });
     } catch (requestError) {
       console.error('Unable to verify submitted word:', requestError);

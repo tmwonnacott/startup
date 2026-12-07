@@ -58,6 +58,11 @@ export function Winner() {
           <Link className="win-button win-button--secondary" to="/">Main Menu</Link>
         </nav>
         <br></br>
+        {state?.shortened && state?.submittedWord && word && (
+          <p>
+            Shortened {state.submittedWord} to the first letters that contain a word: {word}
+          </p>
+        )}
         {word && <h2>Your Word: {word}</h2>}
         <form className="win-leaderboard" aria-labelledby="leaderboard-title" onSubmit={submitScore}>
           <div className="win-leaderboard-heading">
