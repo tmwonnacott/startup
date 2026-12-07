@@ -239,7 +239,11 @@ io.on('connection', (socket) => {
       winnerId: winner.id,
       players: game.players,
       currentLetters: game.letters,
-      reason: hasValidWord ? 'false-bluff' : 'failed-bluff-response',
+      reason: hasValidWord
+        ? 'false-bluff'
+        : submittedWord
+          ? 'failed-bluff-response'
+          : 'admitted-to-bluff',
     });
     acknowledge({ success: true });
   });

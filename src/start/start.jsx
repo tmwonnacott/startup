@@ -174,6 +174,7 @@ function OnlineStartGame({ roomCode, initialGameState }) {
       }
 
       const losingPlayer = result.players.find((player) => player.id === result.losingPlayerId);
+      const winningPlayer = result.players.find((player) => player.id === result.winnerId);
       navigate(result.winnerId === socket.id ? '/winner' : '/loser', {
         state: {
           word: result.word,
@@ -181,6 +182,7 @@ function OnlineStartGame({ roomCode, initialGameState }) {
           shortened: result.shortened,
           losingPlayer: losingPlayer?.number,
           losingPlayerName: losingPlayer?.name,
+          winningPlayerName: winningPlayer?.name,
           currentLetters: result.currentLetters,
           reason: result.reason,
           roomCode,

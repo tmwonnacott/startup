@@ -12,7 +12,7 @@ Do you want to battle it out with your friends and prove who is the master of En
 ### Key features
 
 - Players take turns typing a letter and the game checks if the letters spell a word. If a word is spelled the player who finished the word loses.
-- On your turn you can call bluff if you believe there is no word that starts with those letters. If the other player fails to provide a word, you win.
+- On your turn you can call bluff if you believe there is no word that starts with those letters. The result screens report whether the other player admitted, failed to find a word, or submitted a valid word.
 - A leaderboard containing the longest words spelled in the game. For a bluff response, only the shortest valid word prefix is recorded.
 - A menu where you may press start game or join game, if you press start game you get a code and if you press join you must enter a code.
 

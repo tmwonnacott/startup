@@ -24,8 +24,10 @@ export function Loser() {
         <h2>LOSER</h2>
       {state?.reason === 'false-bluff' ? (
         <p>
-          {state.losingPlayerName || 'The caller'} loses for calling a bluff when {state.word} is a word.
+          {state.winningPlayerName || 'The other player'} submitted {state.word}.
         </p>
+      ) : state?.reason === 'admitted-to-bluff' ? (
+        <p>{state.losingPlayerName || 'The player'} admitted to bluffing.</p>
       ) : state?.reason === 'failed-bluff-response' ? (
         <p>
           {state.losingPlayerName || 'The player'} loses for failing to provide a word starting with {state.currentLetters}.

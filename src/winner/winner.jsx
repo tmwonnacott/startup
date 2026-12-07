@@ -13,6 +13,11 @@ export function Winner() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const hasWord = typeof word === 'string' && word.length > 0;
+  const bluffOutcomeMessage = state?.reason === 'admitted-to-bluff'
+    ? `${state.losingPlayerName || 'The player'} admitted to bluffing.`
+    : state?.reason === 'failed-bluff-response'
+      ? `${state.losingPlayerName || 'The player'} couldn't think of a real word that started with ${state.currentLetters}.`
+      : '';
   const isLoggedIn = !accountLoading
     && accountName !== 'Guest'
     && accountName !== 'Account unavailable';
@@ -65,33 +70,37 @@ export function Winner() {
           </p>
         )}
         {word && <h2>Your Word: {word}</h2>}
-        <form className="win-leaderboard" aria-labelledby="leaderboard-title" onSubmit={submitScore}>
-          <div className="win-leaderboard-heading">
-            <h3 id="leaderboard-title">
-              {isLoggedIn ? '' : 'Login to Submit to Leaderboard'}
-            </h3>
-            {!accountLoading && !isLoggedIn && (
-              <Link
-                className="win-button"
-                to="/login"
-                state={{ returnTo: '/winner', returnState: state }}
-              >
-                Login/Register
-              </Link>
-            )}
-          </div>
-          {accountLoading && <h3 id = 'leaderboard-title'>Checking account...</h3>}
-          {isLoggedIn && <h3>Submitting as {accountName}</h3>}
-          {isLoggedIn && !hasWord && <p>No valid word is available to submit.</p>}
-          {submitError && <p role="alert">{submitError}</p>}
-          <button
-            className="win-button win-button--secondary"
-            type="submit"
-            disabled={accountLoading || !isLoggedIn || !hasWord || submitting}
-          >
-            {submitting ? 'Submitting...' : 'Submit to Leaderboard'}
-          </button>
-        </form>
+        {bluffOutcomeMessage ? (
+          <p role="status">{bluffOutcomeMessage}</p>
+        ) : (
+          <form className="win-leaderboard" aria-labelledby="leaderboard-title" onSubmit={submitScore}>
+            <div className="win-leaderboard-heading">
+              <h3 id="leaderboard-title">
+                {isLoggedIn ? '' : 'Login to Submit to Leaderboard'}
+              </h3>
+              {!accountLoading && !isLoggedIn && (
+                <Link
+                  className="win-button"
+                  to="/login"
+                  state={{ returnTo: '/winner', returnState: state }}
+                >
+                  Login/Register
+                </Link>
+              )}
+            </div>
+            {accountLoading && <h3 id = 'leaderboard-title'>Checking account...</h3>}
+            {isLoggedIn && <h3>Submitting as {accountName}</h3>}
+            {isLoggedIn && !hasWord && <p>No valid word is available to submit.</p>}
+            {submitError && <p role="alert">{submitError}</p>}
+            <button
+              className="win-button win-button--secondary"
+              type="submit"
+              disabled={accountLoading || !isLoggedIn || !hasWord || submitting}
+            >
+              {submitting ? 'Submitting...' : 'Submit to Leaderboard'}
+            </button>
+          </form>
+        )}
       </main>
     </PageFrame>
   );
