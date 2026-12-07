@@ -41,6 +41,9 @@ function getGameState(roomCode, game) {
     currentPlayerId: game.currentPlayerId,
     letters: game.letters,
     lastPlayerId: game.lastPlayerId,
+    bluffPending: Boolean(game.bluffPending),
+    bluffCallerId: game.bluffPending?.callerId || null,
+    bluffResponderId: game.bluffPending?.responderId || null,
   };
 }
 
@@ -93,6 +96,7 @@ io.on('connection', (socket) => {
       letters: '',
       lastPlayerId: null,
       finished: false,
+      bluffPending: null,
     };
     games.set(roomCode, game);
     socket.join(roomCode);
@@ -109,7 +113,7 @@ io.on('connection', (socket) => {
     const roomCode = typeof move?.roomCode === 'string' ? move.roomCode.trim().toUpperCase() : '';
     const game = games.get(roomCode);
     const isPlayer = game?.players.some((player) => player.id === socket.id);
-    if (!game || !isPlayer || game.finished || game.currentPlayerId !== socket.id) {
+    if (!game || !isPlayer || game.finished || game.bluffPending || game.currentPlayerId !== socket.id) {
       acknowledge({ success: false });
       return;
     }
@@ -137,6 +141,7 @@ io.on('connection', (socket) => {
       !game
       || !isPlayer
       || game.finished
+      || game.bluffPending
       || game.currentPlayerId !== socket.id
       || !/^[A-Z]{4,}$/.test(word)
       || word.length !== game.letters.length + 1
@@ -154,6 +159,87 @@ io.on('connection', (socket) => {
       losingPlayerId: socket.id,
       winnerId: winner.id,
       players: game.players,
+      reason: 'spelled-word',
+    });
+    acknowledge({ success: true });
+  });
+
+  socket.on('game:bluff', (request, acknowledge) => {
+    if (typeof acknowledge !== 'function') {
+      return;
+    }
+    const roomCode = typeof request?.roomCode === 'string' ? request.roomCode.trim().toUpperCase() : '';
+    const game = games.get(roomCode);
+    const isPlayer = game?.players.some((player) => player.id === socket.id);
+    if (
+      !game
+      || !isPlayer
+      || game.finished
+      || game.bluffPending
+      || game.currentPlayerId !== socket.id
+      || game.letters.length < 2
+    ) {
+      acknowledge({ success: false });
+      return;
+    }
+
+    const responder = game.players.find((player) => player.id !== socket.id);
+    game.bluffPending = { callerId: socket.id, responderId: responder.id };
+    const gameState = getGameState(roomCode, game);
+    io.to(roomCode).emit('game:state', gameState);
+    io.to(responder.id).emit('game:bluff-called', {
+      roomCode,
+      currentLetters: game.letters,
+      currentPlayer: game.players.find((player) => player.id === socket.id).number,
+      callerName: game.players.find((player) => player.id === socket.id).name,
+    });
+    acknowledge({ success: true });
+  });
+
+  socket.on('game:bluff-result', (result, acknowledge) => {
+    if (typeof acknowledge !== 'function') {
+      return;
+    }
+    const roomCode = typeof result?.roomCode === 'string' ? result.roomCode.trim().toUpperCase() : '';
+    const game = games.get(roomCode);
+    const isResponder = game?.bluffPending?.responderId === socket.id;
+    const hasValidWord = result?.hasValidWord === true;
+    const word = typeof result?.word === 'string' ? result.word.toUpperCase() : '';
+    const submittedWord = typeof result?.submittedWord === 'string'
+      ? result.submittedWord.toUpperCase()
+      : '';
+    if (!game || game.finished || !isResponder) {
+      acknowledge({ success: false });
+      return;
+    }
+    if (
+      hasValidWord
+      && (
+        !/^[A-Z]+$/.test(word)
+        || !/^[A-Z]+$/.test(submittedWord)
+        || !word.startsWith(game.letters)
+        || !submittedWord.startsWith(game.letters)
+        || !submittedWord.startsWith(word)
+      )
+    ) {
+      acknowledge({ success: false });
+      return;
+    }
+
+    const callerId = game.bluffPending.callerId;
+    const loserId = hasValidWord ? callerId : socket.id;
+    const winner = game.players.find((player) => player.id !== loserId);
+    game.finished = true;
+    io.to(roomCode).emit('game:over', {
+      roomCode,
+      word: hasValidWord ? word : '',
+      submittedWord,
+      shortened: hasValidWord && word !== submittedWord,
+      losingPlayerId: loserId,
+      winnerId: winner.id,
+      players: game.players,
+      currentLetters: game.letters,
+      reason: hasValidWord ? 'false-bluff' : 'failed-bluff-response',
     });
     acknowledge({ success: true });
   });

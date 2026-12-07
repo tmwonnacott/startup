@@ -25,7 +25,7 @@ I am going to use the required technologies in the following ways.
 - **React** - Changes between screens and changes between player turns
 - **Service** - DataMuse https://www.datamuse.com/api/ This will be used to check if the current letters spell a word, or to check if a word is real when you counter a bluff by typing a word starting with the current letters.
 - **DB/Login** - Stores a leaderboard of the longest words ever spelled in the game. If you create a word over ten letters it will prompt you to put your name next to it on the leaderboard.
-- **WebSocket** - Coordinates room creation, turn updates, and game results between two players.
+- **WebSocket** - Coordinates room creation, turn updates, bluff challenges, and game results between two players.
 
 ### Run the room-code flow locally
 
@@ -42,7 +42,7 @@ After it prints `Listening on port 4000`, start the frontend from the project ro
 npm run dev
 ```
 
-Open the Vite URL, select **Start Game**, and share the displayed room code. In another browser window, enter that code and select **Join Game**; both players should reach the game screen, with the host taking the first turn. The inactive player cannot enter a letter and sees whose turn it is. Completing a real word takes the active player to the loser screen and the other player to the winner screen. An invalid code displays `room does not exist`. When the host leaves the waiting room, the room code is removed.
+Open the Vite URL, select **Start Game**, and share the displayed room code. In another browser window, enter that code and select **Join Game**; both players should reach the game screen, with the host taking the first turn. The inactive player cannot enter a letter and sees whose turn it is. Calling bluff sends the other player to the word-response screen; after the response, each player is sent to the appropriate result screen. Completing a real word takes the active player to the loser screen and the other player to the winner screen. An invalid code displays `room does not exist`. When the host leaves the waiting room, the room code is removed.
 
 ## 🚀 Specification Deliverable
 

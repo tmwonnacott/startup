@@ -12,13 +12,14 @@ export function Winner() {
   const { accountName, accountLoading } = React.useContext(AccountContext);
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const hasWord = typeof word === 'string' && word.length > 0;
   const isLoggedIn = !accountLoading
     && accountName !== 'Guest'
     && accountName !== 'Account unavailable';
 
   async function submitScore(event) {
     event.preventDefault();
-    if (!isLoggedIn || submitting) {
+    if (!isLoggedIn || !hasWord || submitting) {
       return;
     }
 
@@ -81,11 +82,12 @@ export function Winner() {
           </div>
           {accountLoading && <h3 id = 'leaderboard-title'>Checking account...</h3>}
           {isLoggedIn && <h3>Submitting as {accountName}</h3>}
+          {isLoggedIn && !hasWord && <p>No valid word is available to submit.</p>}
           {submitError && <p role="alert">{submitError}</p>}
           <button
             className="win-button win-button--secondary"
             type="submit"
-            disabled={accountLoading || !isLoggedIn || submitting}
+            disabled={accountLoading || !isLoggedIn || !hasWord || submitting}
           >
             {submitting ? 'Submitting...' : 'Submit to Leaderboard'}
           </button>

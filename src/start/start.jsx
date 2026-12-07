@@ -177,11 +177,28 @@ function OnlineStartGame({ roomCode, initialGameState }) {
       navigate(result.winnerId === socket.id ? '/winner' : '/loser', {
         state: {
           word: result.word,
+          submittedWord: result.submittedWord,
+          shortened: result.shortened,
           losingPlayer: losingPlayer?.number,
           losingPlayerName: losingPlayer?.name,
+          currentLetters: result.currentLetters,
+          reason: result.reason,
           roomCode,
         },
       });
+    }
+
+    function handleBluffCalled(result) {
+      if (result.roomCode === roomCode) {
+        navigate('/bluff-called', {
+          state: {
+            roomCode,
+            currentLetters: result.currentLetters,
+            currentPlayer: result.currentPlayer,
+            callerName: result.callerName,
+          },
+        });
+      }
     }
 
     function handleConnect() {
@@ -190,10 +207,12 @@ function OnlineStartGame({ roomCode, initialGameState }) {
 
     socket.on('game:state', handleGameState);
     socket.on('game:over', handleGameOver);
+    socket.on('game:bluff-called', handleBluffCalled);
     socket.on('connect', handleConnect);
     return () => {
       socket.off('game:state', handleGameState);
       socket.off('game:over', handleGameOver);
+      socket.off('game:bluff-called', handleBluffCalled);
       socket.off('connect', handleConnect);
     };
   }, [navigate, roomCode]);
@@ -205,11 +224,14 @@ function OnlineStartGame({ roomCode, initialGameState }) {
   const previousPlayer = gameState?.players.find(
     (player) => player.id === gameState.lastPlayerId,
   );
+  const bluffResponder = gameState?.players.find(
+    (player) => player.id === gameState.bluffResponderId,
+  );
   const isMyTurn = Boolean(currentPlayer && currentPlayer.id === socketId);
   const isBusy = checkingWord || submitting;
 
   async function submitLetter() {
-    if (!/^[A-Z]$/.test(letter) || !isMyTurn || isBusy) {
+    if (!/^[A-Z]$/.test(letter) || !isMyTurn || gameState.bluffPending || isBusy) {
       return;
     }
 
@@ -267,6 +289,27 @@ function OnlineStartGame({ roomCode, initialGameState }) {
     }
   }
 
+  async function callBluff(event) {
+    event.preventDefault();
+    if (!isMyTurn || gameState.bluffPending || submitting) {
+      return;
+    }
+
+    setError('');
+    setSubmitting(true);
+    try {
+      const result = await requestSocketEvent('game:bluff', { roomCode });
+      if (!result?.success) {
+        throw new Error('The game could not start a bluff challenge.');
+      }
+    } catch (requestError) {
+      console.error('Unable to call bluff:', requestError);
+      setError('Unable to call bluff. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
   return (
     <PageFrame
       className="game-page"
@@ -282,6 +325,8 @@ function OnlineStartGame({ roomCode, initialGameState }) {
         <p className="current-player-turn">
           {checkingWord
             ? 'Checking word...'
+            : gameState.bluffPending
+              ? `Waiting for ${bluffResponder?.name || 'the other player'} to submit a word`
             : isMyTurn
               ? `Your turn, ${myPlayer?.name || 'Player'}`
               : currentPlayer
@@ -291,7 +336,9 @@ function OnlineStartGame({ roomCode, initialGameState }) {
         <br />
         <h2>Current Letters</h2>
         <p className="current-letters">{gameState.letters || '_'}</p>
-        {gameState.letters.length > 0 && (
+        {gameState.bluffPending ? (
+          <h3>Bluff Called</h3>
+        ) : gameState.letters.length > 0 && (
           <h3>
             {previousPlayer?.name || 'A player'} chose the letter:{' '}
             {gameState.letters[gameState.letters.length - 1]}
@@ -311,26 +358,22 @@ function OnlineStartGame({ roomCode, initialGameState }) {
             aria-label="Choose a letter"
             value={letter}
             onChange={(event) => setLetter(event.target.value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 1))}
-            disabled={!isMyTurn || isBusy}
+            disabled={!isMyTurn || gameState.bluffPending || isBusy}
           />
           <button
             type="submit"
             className="btn btn-primary submit-letter"
-            disabled={!/^[A-Z]$/.test(letter) || !isMyTurn || isBusy}
+            disabled={!/^[A-Z]$/.test(letter) || !isMyTurn || gameState.bluffPending || isBusy}
           >
             {checkingWord ? 'Checking...' : 'Submit Letter'}
           </button>
         </form>
         {error && <p className="word-check-error" role="alert">{error}</p>}
         <p className="call-bluff">CALL BLUFF!</p>
-        {gameState.letters.length >= 2 && isMyTurn ? (
+        {gameState.letters.length >= 2 && isMyTurn && !gameState.bluffPending ? (
           <Link
-            to="/bluff-called"
-            state={{
-              currentLetters: gameState.letters,
-              currentPlayer: currentPlayer.number,
-              roomCode,
-            }}
+            to="#"
+            onClick={callBluff}
             aria-label="Call bluff"
           >
             <img src="/BigRedButton.png" width="100" alt="Call bluff" />

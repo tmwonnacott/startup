@@ -22,7 +22,15 @@ export function Loser() {
     >
       <main>
         <h2>LOSER</h2>
-        {state?.losingPlayerName ? (
+      {state?.reason === 'false-bluff' ? (
+        <p>
+          {state.losingPlayerName || 'The caller'} loses for calling a bluff when {state.word} is a word.
+        </p>
+      ) : state?.reason === 'failed-bluff-response' ? (
+        <p>
+          {state.losingPlayerName || 'The player'} loses for failing to provide a word starting with {state.currentLetters}.
+        </p>
+      ) : state?.losingPlayerName ? (
           <p>{state.losingPlayerName} loses for completing the real word {state.word}.</p>
         ) : state?.losingPlayer ? (
           <p>{getPlayerLabel(state.losingPlayer, accountName)} loses for completing the real word {state.word}.</p>

@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AccountContext } from '../shared/accountContext';
 import { getPlayerLabel } from '../shared/playerLabel';
 import { findShortestValidWordPrefix } from './findShortestValidWordPrefix';
+import { getRoomSocket, requestSocketEvent } from '../shared/roomSocket';
 import './bluffcalled.css';
 
 export function BluffCalled() {
@@ -14,6 +15,49 @@ export function BluffCalled() {
   const { accountName } = React.useContext(AccountContext);
   const currentLetters = typeof state?.currentLetters === 'string' ? state.currentLetters : '';
   const currentPlayer = state?.currentPlayer;
+  const roomCode = state?.roomCode;
+
+  React.useEffect(() => {
+    if (!roomCode) {
+      return undefined;
+    }
+
+    const socket = getRoomSocket();
+    function handleGameOver(result) {
+      if (result.roomCode !== roomCode) {
+        return;
+      }
+
+      const losingPlayer = result.players.find((player) => player.id === result.losingPlayerId);
+      navigate(result.winnerId === socket.id ? '/winner' : '/loser', {
+        state: {
+          word: result.word,
+          submittedWord: result.submittedWord,
+          shortened: result.shortened,
+          losingPlayer: losingPlayer?.number,
+          losingPlayerName: losingPlayer?.name,
+          currentLetters: result.currentLetters,
+          reason: result.reason,
+          roomCode,
+        },
+      });
+    }
+
+    socket.on('game:over', handleGameOver);
+    return () => socket.off('game:over', handleGameOver);
+  }, [navigate, roomCode]);
+
+  async function submitOnlineResult(hasValidWord, foundWord, submittedWord) {
+    const result = await requestSocketEvent('game:bluff-result', {
+      roomCode,
+      hasValidWord,
+      word: foundWord,
+      submittedWord,
+    });
+    if (!result?.success) {
+      throw new Error('The game could not submit this bluff response.');
+    }
+  }
 
   async function submitWord(event) {
     event.preventDefault();
@@ -27,16 +71,28 @@ export function BluffCalled() {
     const displayWord = submittedWord.toUpperCase();
     try {
       if (!submittedWord.startsWith(currentLetters.toLowerCase())) {
+        if (roomCode) {
+          await submitOnlineResult(false, '', displayWord);
+          return;
+        }
         navigate('/loser', { state: { word: displayWord } });
         return;
       }
 
       const foundWord = await findShortestValidWordPrefix(submittedWord, currentLetters.length);
       if (!foundWord) {
+        if (roomCode) {
+          await submitOnlineResult(false, '', displayWord);
+          return;
+        }
         navigate('/loser', { state: { word: displayWord } });
         return;
       }
       const shortenedWord = foundWord.toUpperCase();
+      if (roomCode) {
+        await submitOnlineResult(true, shortenedWord, displayWord);
+        return;
+      }
       navigate('/winner', {
         state: {
           word: shortenedWord,
@@ -52,10 +108,38 @@ export function BluffCalled() {
     }
   }
 
+  async function admitBluff(event) {
+    if (!roomCode) {
+      return;
+    }
+    event.preventDefault();
+    if (checkingWord) {
+      return;
+    }
+
+    setCheckingWord(true);
+    setError('');
+    try {
+      await submitOnlineResult(false, '', '');
+    } catch (requestError) {
+      console.error('Unable to admit the bluff:', requestError);
+      setError('Unable to submit your response. Please try again.');
+    } finally {
+      setCheckingWord(false);
+    }
+  }
+
   return (
     <div className="bluff-page">
       <header className="bluff-called-header">
-        <h1>{currentPlayer ? `${getPlayerLabel(currentPlayer, accountName)} ` : ''}CALLED BLUFF</h1>
+        <h1>
+          {state?.callerName
+            ? `${state.callerName} `
+            : currentPlayer
+              ? `${getPlayerLabel(currentPlayer, accountName)} `
+              : ''}
+          CALLED BLUFF
+        </h1>
       </header>
       <main>
         <h2>Type a word that starts with {currentLetters} or admit to bluffing.</h2>
@@ -73,7 +157,7 @@ export function BluffCalled() {
             {checkingWord ? 'Checking word...' : 'Submit Word'}
           </button>
         </form>
-        <Link to="/loser">ADMIT TO BLUFF</Link>
+        <Link to="/loser" onClick={admitBluff}>ADMIT TO BLUFF</Link>
       </main>
       <footer><p>NeverWord © 2026</p></footer>
     </div>
