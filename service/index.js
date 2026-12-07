@@ -92,6 +92,7 @@ io.on('connection', (socket) => {
     ];
     const game = {
       players,
+      starterId: room.hostSocketId,
       currentPlayerId: room.hostSocketId,
       letters: '',
       lastPlayerId: null,
@@ -246,6 +247,28 @@ io.on('connection', (socket) => {
           : 'admitted-to-bluff',
     });
     acknowledge({ success: true });
+  });
+
+  socket.on('game:rematch', (request, acknowledge) => {
+    if (typeof acknowledge !== 'function') {
+      return;
+    }
+    const roomCode = typeof request?.roomCode === 'string' ? request.roomCode.trim().toUpperCase() : '';
+    const game = games.get(roomCode);
+    const isPlayer = game?.players.some((player) => player.id === socket.id);
+    if (!game || !isPlayer || !game.finished) {
+      acknowledge({ success: false });
+      return;
+    }
+
+    game.finished = false;
+    game.bluffPending = null;
+    game.currentPlayerId = game.starterId;
+    game.letters = '';
+    game.lastPlayerId = null;
+    const gameState = getGameState(roomCode, game);
+    io.to(roomCode).emit('game:rematch', { roomCode, gameState });
+    acknowledge({ success: true, gameState });
   });
 
   socket.on('room:close', (code) => {

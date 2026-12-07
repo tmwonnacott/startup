@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { PageFrame } from '../shared/pageFrame';
 import { saveLeaderboardScore } from '../leaderboard/leaderboardStorage';
 import { AccountContext } from '../shared/accountContext';
+import { PlayAgainLink } from '../shared/playAgainLink';
 import './winner.css';
 
 export function Winner() {
@@ -60,7 +61,7 @@ export function Winner() {
       <main>
         <h2>Well played!</h2>
         <nav className="win-actions" aria-label="Game options">
-          <Link className="win-button" to="/start">Play Again With Same Players</Link>
+          <PlayAgainLink className="win-button" />
           <Link className="win-button win-button--secondary" to="/">Main Menu</Link>
         </nav>
         <br></br>

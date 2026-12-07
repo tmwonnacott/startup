@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { PageFrame } from '../shared/pageFrame';
 import { AccountContext } from '../shared/accountContext';
 import { getPlayerLabel } from '../shared/playerLabel';
+import { PlayAgainLink } from '../shared/playAgainLink';
 import './loser.css';
 
 export function Loser() {
@@ -39,7 +40,7 @@ export function Loser() {
         ) : (
           <p>You were bluffing or submitted a word that is not a real word.</p>
         )}
-        <Link className="loss-button" to="/start">Play Again With Same Players</Link>
+        <PlayAgainLink className="loss-button" />
         <Link className="loss-button" to="/">Back to Menu</Link>
       </main>
     </PageFrame>
