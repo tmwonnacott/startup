@@ -1,8 +1,11 @@
 const path = require('node:path');
+const { createServer } = require('node:http');
+const { randomInt } = require('node:crypto');
 const express = require('express');
 const cookieParser = require('cookie-parser');
 const bcrypt = require('bcryptjs');
 const { v4: uuidv4 } = require('uuid');
+const { Server } = require('socket.io');
 const {
   addUser,
   addLeaderboardScore,
@@ -15,6 +18,55 @@ const {
 } = require('./database');
 
 const app = express();
+const httpServer = createServer(app);
+const io = new Server(httpServer);
+const rooms = new Map();
+const roomCodeCharacters = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+function generateRoomCode() {
+  let roomCode;
+  do {
+    roomCode = Array.from({ length: 4 }, () =>
+      roomCodeCharacters[randomInt(roomCodeCharacters.length)],
+    ).join('');
+  } while (rooms.has(roomCode));
+  return roomCode;
+}
+
+io.on('connection', (socket) => {
+  socket.on('room:create', (_payload, acknowledge) => {
+    if (typeof acknowledge !== 'function') {
+      return;
+    }
+    const roomCode = generateRoomCode();
+    rooms.set(roomCode, { hostSocketId: socket.id });
+    socket.join(roomCode);
+    acknowledge({ success: true, roomCode });
+  });
+
+  socket.on('room:join', (code, acknowledge) => {
+    if (typeof acknowledge !== 'function') {
+      return;
+    }
+    const roomCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    const room = rooms.get(roomCode);
+    if (!room) {
+      acknowledge({ success: false });
+      return;
+    }
+    socket.join(roomCode);
+    io.to(room.hostSocketId).emit('room:player-joined');
+    acknowledge({ success: true });
+  });
+
+  socket.on('disconnect', () => {
+    for (const [roomCode, room] of rooms) {
+      if (room.hostSocketId === socket.id) {
+        rooms.delete(roomCode);
+      }
+    }
+  });
+});
 
 app.use(express.json());
 app.use(cookieParser());
@@ -167,7 +219,7 @@ app.use((error, req, res, next) => {
 const port = process.env.PORT || (process.argv.length > 2 ? process.argv[2] : 4000);
 async function start() {
   await connectToDatabase();
-  app.listen(port, function () {
+  httpServer.listen(port, function () {
     console.log(`Listening on port ${port}`);
   });
 }

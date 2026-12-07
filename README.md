@@ -27,6 +27,23 @@ I am going to use the required technologies in the following ways.
 - **DB/Login** - Stores a leaderboard of the longest words ever spelled in the game. If you create a word over ten letters it will prompt you to put your name next to it on the leaderboard.
 - **WebSocket** - You will instantaneously see the other player's letter choice and bluff calls.
 
+### Run the room-code flow locally
+
+Start the backend in one terminal:
+
+```powershell
+cd service
+node index.js
+```
+
+After it prints `Listening on port 4000`, start the frontend from the project root in a second terminal:
+
+```powershell
+npm run dev
+```
+
+Open the Vite URL, select **Start Game**, and share the displayed room code. In another browser window, enter that code and select **Join Game**; the joining player should reach the game screen, and the host should see **Player joined**. An invalid code displays `room does not exist`.
+
 ## 🚀 Specification Deliverable
 
 > [!NOTE]

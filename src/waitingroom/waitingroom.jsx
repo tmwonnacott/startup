@@ -1,8 +1,23 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { PageFrame } from '../shared/pageFrame';
+import { getRoomSocket } from '../shared/roomSocket';
 
 export function WaitingRoom() {
+  const { state } = useLocation();
+  const roomCode = state?.roomCode;
+  const [playerJoined, setPlayerJoined] = React.useState(false);
+
+  React.useEffect(() => {
+    const socket = getRoomSocket();
+    function handlePlayerJoined() {
+      setPlayerJoined(true);
+    }
+
+    socket.on('room:player-joined', handlePlayerJoined);
+    return () => socket.off('room:player-joined', handlePlayerJoined);
+  }, []);
+
   return (
     <PageFrame
       className="waiting-page"
@@ -22,8 +37,10 @@ export function WaitingRoom() {
         <section className="waiting-room" aria-labelledby="room-title">
           <h2 id="room-title">Your room is ready</h2>
           <p>Share this code with your friend to get started.</p>
-          <div className="room-code">A7K2</div>
-          <p className="status">Waiting for player to join</p>
+          <div className="room-code">{roomCode || '----'}</div>
+          <p className="status">
+            {playerJoined ? 'Player joined' : 'Waiting for player to join'}
+          </p>
           <Link to="/" className="btn btn-primary">Back to Home</Link>
         </section>
       </main>
