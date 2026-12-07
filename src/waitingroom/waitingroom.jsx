@@ -15,8 +15,13 @@ export function WaitingRoom() {
     }
 
     socket.on('room:player-joined', handlePlayerJoined);
-    return () => socket.off('room:player-joined', handlePlayerJoined);
-  }, []);
+    return () => {
+      socket.off('room:player-joined', handlePlayerJoined);
+      if (roomCode) {
+        socket.emit('room:close', roomCode);
+      }
+    };
+  }, [roomCode]);
 
   return (
     <PageFrame

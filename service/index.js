@@ -59,6 +59,15 @@ io.on('connection', (socket) => {
     acknowledge({ success: true });
   });
 
+  socket.on('room:close', (code) => {
+    const roomCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
+    const room = rooms.get(roomCode);
+    if (room?.hostSocketId === socket.id) {
+      rooms.delete(roomCode);
+      socket.leave(roomCode);
+    }
+  });
+
   socket.on('disconnect', () => {
     for (const [roomCode, room] of rooms) {
       if (room.hostSocketId === socket.id) {

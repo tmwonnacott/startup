@@ -42,7 +42,7 @@ After it prints `Listening on port 4000`, start the frontend from the project ro
 npm run dev
 ```
 
-Open the Vite URL, select **Start Game**, and share the displayed room code. In another browser window, enter that code and select **Join Game**; the joining player should reach the game screen, and the host should see **Player joined**. An invalid code displays `room does not exist`.
+Open the Vite URL, select **Start Game**, and share the displayed room code. In another browser window, enter that code and select **Join Game**; the joining player should reach the game screen, and the host should see **Player joined**. An invalid code displays `room does not exist`. When the host leaves the waiting room, the room code is removed.
 
 ## 🚀 Specification Deliverable
 
