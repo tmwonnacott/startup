@@ -43,7 +43,12 @@ export function LoginPanel() {
   return (
     <section className="login-panel" aria-labelledby="login-heading">
       <h2 id="login-heading">Account</h2>
-      <form onSubmit={(event) => event.preventDefault()}>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          createAuth('PUT');
+        }}
+      >
         <label htmlFor="account-email">Username:</label>
         <input
           id="account-email"
@@ -64,10 +69,9 @@ export function LoginPanel() {
         />
         <div className="login-actions">
           <button
-            type="button"
+            type="submit"
             className="btn btn-primary"
             disabled={!email || !password}
-            onClick={() => createAuth('PUT')}
           >
             Login
           </button>
