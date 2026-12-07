@@ -14,7 +14,9 @@ export function Winner() {
   const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const hasWord = typeof word === 'string' && word.length > 0;
-  const bluffOutcomeMessage = state?.reason === 'admitted-to-bluff'
+  const winReasonMessage = state?.reason === 'player-left'
+    ? `${state.losingPlayerName || 'The other player'} left the game.`
+    : state?.reason === 'admitted-to-bluff'
     ? `${state.losingPlayerName || 'The player'} admitted to bluffing.`
     : state?.reason === 'failed-bluff-response'
       ? `${state.losingPlayerName || 'The player'} couldn't think of a real word that started with ${state.currentLetters}.`
@@ -61,7 +63,7 @@ export function Winner() {
       <main>
         <h2>Well played!</h2>
         <nav className="win-actions" aria-label="Game options">
-          <PlayAgainLink className="win-button" />
+          {state?.reason !== 'player-left' && <PlayAgainLink className="win-button" />}
           <Link className="win-button win-button--secondary" to="/">Main Menu</Link>
         </nav>
         <br></br>
@@ -71,8 +73,8 @@ export function Winner() {
           </p>
         )}
         {word && <h2>Your Word: {word}</h2>}
-        {bluffOutcomeMessage ? (
-          <p role="status">{bluffOutcomeMessage}</p>
+        {winReasonMessage ? (
+          <p role="status">{winReasonMessage}</p>
         ) : (
           <form className="win-leaderboard" aria-labelledby="leaderboard-title" onSubmit={submitScore}>
             <div className="win-leaderboard-heading">

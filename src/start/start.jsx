@@ -175,6 +175,9 @@ function OnlineStartGame({ roomCode, initialGameState }) {
 
       const losingPlayer = result.players.find((player) => player.id === result.losingPlayerId);
       const winningPlayer = result.players.find((player) => player.id === result.winnerId);
+      if (result.reason === 'player-left') {
+        window.alert(`${losingPlayer?.name || 'The other player'} left the game.`);
+      }
       navigate(result.winnerId === socket.id ? '/winner' : '/loser', {
         state: {
           word: result.word,

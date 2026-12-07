@@ -42,7 +42,7 @@ After it prints `Listening on port 4000`, start the frontend from the project ro
 npm run dev
 ```
 
-Open the Vite URL, select **Start Game**, and share the displayed room code. In another browser window, enter that code and select **Join Game**; both players should reach the game screen, with the host taking the first turn. The inactive player cannot enter a letter and sees whose turn it is. Calling bluff sends the other player to the word-response screen; after the response, each player is sent to the appropriate result screen. Completing a real word takes the active player to the loser screen and the other player to the winner screen. **Play Again With Same Players** resets the same room and starts a new round with the original starter going first. An invalid code displays `room does not exist`. When the host leaves the waiting room, the room code is removed.
+Open the Vite URL, select **Start Game**, and share the displayed room code. In another browser window, enter that code and select **Join Game**; both players should reach the game screen, with the host taking the first turn. The inactive player cannot enter a letter and sees whose turn it is. Calling bluff sends the other player to the word-response screen; after the response, each player is sent to the appropriate result screen. Completing a real word takes the active player to the loser screen and the other player to the winner screen. If a player leaves during a game, the remaining player is notified and wins by default. **Play Again With Same Players** resets the same room and starts a new round with the original starter going first. An invalid code displays `room does not exist`. When the host leaves the waiting room, the room code is removed.
 
 ## 🚀 Specification Deliverable
 

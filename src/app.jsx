@@ -12,6 +12,7 @@ import { Loser } from './loser/loser';
 import { Winner } from './winner/winner';
 import { LoginPage, Profile } from './auth/auth';
 import { AccountContext } from './shared/accountContext';
+import { getRoomSocket } from './shared/roomSocket';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -53,9 +54,24 @@ function AccountStatus() {
 }
 
 function AppRoutes() {
-  const { pathname } = useLocation();
+  const location = useLocation();
+  const { pathname } = location;
+  const previousLocation = React.useRef(null);
   const [accountName, setAccountName] = React.useState('Guest');
   const [accountLoading, setAccountLoading] = React.useState(true);
+
+  React.useEffect(() => {
+    const previous = previousLocation.current;
+    const activeGameRoutes = ['/start', '/bluff-called'];
+    if (
+      previous?.state?.roomCode
+      && activeGameRoutes.includes(previous.pathname)
+      && !activeGameRoutes.includes(pathname)
+    ) {
+      getRoomSocket().emit('game:leave', { roomCode: previous.state.roomCode });
+    }
+    previousLocation.current = location;
+  }, [location, pathname]);
 
   React.useEffect(() => {
     let active = true;

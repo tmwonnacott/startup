@@ -47,6 +47,28 @@ function getGameState(roomCode, game) {
   };
 }
 
+function notifyPlayerLeft(roomCode, game, socketId) {
+  if (game.finished) {
+    return;
+  }
+  const leavingPlayer = game.players.find((player) => player.id === socketId);
+  const winner = game.players.find((player) => player.id !== socketId);
+  if (!leavingPlayer || !winner) {
+    return;
+  }
+
+  game.finished = true;
+  io.to(winner.id).emit('game:over', {
+    roomCode,
+    word: '',
+    losingPlayerId: leavingPlayer.id,
+    winnerId: winner.id,
+    players: game.players,
+    currentLetters: game.letters,
+    reason: 'player-left',
+  });
+}
+
 io.on('connection', (socket) => {
   socket.on('room:create', (identity, acknowledge) => {
     if (typeof acknowledge !== 'function') {
@@ -271,6 +293,24 @@ io.on('connection', (socket) => {
     acknowledge({ success: true, gameState });
   });
 
+  socket.on('game:leave', (request, acknowledge) => {
+    const roomCode = typeof request?.roomCode === 'string' ? request.roomCode.trim().toUpperCase() : '';
+    const game = games.get(roomCode);
+    const isPlayer = game?.players.some((player) => player.id === socket.id);
+    if (!game || !isPlayer || game.finished) {
+      if (typeof acknowledge === 'function') {
+        acknowledge({ success: false });
+      }
+      return;
+    }
+
+    notifyPlayerLeft(roomCode, game, socket.id);
+    games.delete(roomCode);
+    if (typeof acknowledge === 'function') {
+      acknowledge({ success: true });
+    }
+  });
+
   socket.on('room:close', (code) => {
     const roomCode = typeof code === 'string' ? code.trim().toUpperCase() : '';
     const room = rooms.get(roomCode);
@@ -288,6 +328,7 @@ io.on('connection', (socket) => {
     }
     for (const [roomCode, game] of games) {
       if (game.players.some((player) => player.id === socket.id)) {
+        notifyPlayerLeft(roomCode, game, socket.id);
         games.delete(roomCode);
       }
     }
